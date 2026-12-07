@@ -211,17 +211,17 @@ export class X509CertificateRevocationList {
   }
 
   /**
-   * Check if the CRL has expired (past nextUpdate date)
+   * Check if the CRL has expired (past nextUpdate date), allowing `skewSeconds` of clock skew.
    */
-  public isExpired(date = new Date()): boolean {
-    return this.nextUpdate ? date > this.nextUpdate : false
+  public isExpired(date = new Date(), skewSeconds = 0): boolean {
+    return this.nextUpdate ? date.getTime() - skewSeconds * 1000 > this.nextUpdate.getTime() : false
   }
 
   /**
-   * Check if the CRL is not yet valid (before its thisUpdate date).
+   * Check if the CRL is not yet valid (before its thisUpdate date), allowing `skewSeconds` of clock skew.
    */
-  public isNotYetValid(date = new Date()): boolean {
-    return date < this.thisUpdate
+  public isNotYetValid(date = new Date(), skewSeconds = 0): boolean {
+    return date.getTime() + skewSeconds * 1000 < this.thisUpdate.getTime()
   }
 
   private getMatchingExtensions<T = { critical: boolean }>(objectIdentifier: string): Array<T> {
@@ -340,9 +340,11 @@ export class X509CertificateRevocationList {
     {
       issuerCertificate,
       verificationDate: now = new Date(),
+      skewSeconds = 0,
     }: {
       issuerCertificate: X509Certificate
       verificationDate?: Date
+      skewSeconds?: number
     },
     webCrypto: CredoWebCrypto
   ): Promise<{ isValid: boolean; error?: Error }> {
@@ -394,14 +396,14 @@ export class X509CertificateRevocationList {
     }
 
     // 4. Check the CRL validity window.
-    if (this.isNotYetValid(now)) {
+    if (this.isNotYetValid(now, skewSeconds)) {
       return {
         isValid: false,
         error: new X509Error(`CRL is not yet valid (thisUpdate: ${this.thisUpdate.toISOString()})`),
       }
     }
 
-    if (this.isExpired(now)) {
+    if (this.isExpired(now, skewSeconds)) {
       return {
         isValid: false,
         error: new X509Error(`CRL has expired (nextUpdate: ${this.nextUpdate?.toISOString() ?? 'unknown'})`),
