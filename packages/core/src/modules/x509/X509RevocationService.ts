@@ -48,6 +48,7 @@ interface FetchCrlOptions {
   url: string
   issuerCertificate: X509Certificate
   verificationDate: Date
+  skewSeconds: number
   options: Pick<
     X509RevocationCheckOptionsWithDefaults,
     'timeoutMs' | 'maxCrlSizeBytes' | 'crlCacheExpirySeconds' | 'crlUnavailableCacheExpirySeconds'
@@ -570,7 +571,15 @@ export class X509RevocationService {
     for (const url of urls) {
       const result = await X509RevocationService.fetchVerifyAndCacheCrl(
         agentContext,
-        { url, issuerCertificate, verificationDate, options, useCache: true, parseOptions },
+        {
+          url,
+          issuerCertificate,
+          verificationDate,
+          skewSeconds: agentContext.config.validitySkewSeconds,
+          options,
+          useCache: true,
+          parseOptions,
+        },
         webCrypto
       )
 
@@ -670,9 +679,10 @@ export class X509RevocationService {
    */
   private static getReusableCrlSummary(
     summary: X509CrlSummary | null | undefined,
-    { issuerCertificate, verificationDate }: FetchCrlOptions
+    { issuerCertificate, verificationDate, skewSeconds }: FetchCrlOptions
   ): X509CrlSummary | undefined {
     const verificationTime = verificationDate.getTime()
+    const skewMs = skewSeconds * 1000
     const issuerKeyUsage = issuerCertificate.keyUsage
 
     const isReusable =
@@ -682,8 +692,8 @@ export class X509RevocationService {
       // Mirror verify()'s cRLSign check: key usage, when present and non-empty, must include cRLSign
       !(issuerKeyUsage && issuerKeyUsage.length > 0 && !issuerKeyUsage.includes(X509KeyUsage.CrlSign)) &&
       // Mirror verify()'s validity window checks (isNotYetValid/isExpired use strict comparisons)
-      verificationTime >= summary.thisUpdate &&
-      (summary.nextUpdate === undefined || verificationTime <= summary.nextUpdate)
+      verificationTime + skewMs >= summary.thisUpdate &&
+      (summary.nextUpdate === undefined || verificationTime - skewMs <= summary.nextUpdate)
 
     return isReusable ? summary : undefined
   }
@@ -703,6 +713,7 @@ export class X509RevocationService {
       url,
       issuerCertificate,
       verificationDate,
+      skewSeconds,
       options,
       useCache,
       staleSummary,
@@ -756,7 +767,7 @@ export class X509RevocationService {
       const crl = X509CertificateRevocationList.fromRaw(crlData, parseOptions)
 
       // Verify the CRL signature, issuer-name binding, and validity window against the issuer.
-      const verifyResult = await crl.verify({ issuerCertificate, verificationDate }, webCrypto)
+      const verifyResult = await crl.verify({ issuerCertificate, verificationDate, skewSeconds }, webCrypto)
       if (!verifyResult.isValid) {
         return { success: false, error: verifyResult.error?.message ?? 'CRL verification failed', reachable }
       }
@@ -900,6 +911,7 @@ export class X509RevocationService {
         url,
         issuerCertificate: parsedIssuerCertificate,
         verificationDate,
+        skewSeconds: agentContext.config.validitySkewSeconds,
         options: { ...options, crlUnavailableCacheExpirySeconds: 0 },
         // This is an explicit, one-off fetch; don't read from or populate the revocation cache.
         useCache: false,
