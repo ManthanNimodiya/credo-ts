@@ -340,11 +340,11 @@ export class X509CertificateRevocationList {
     {
       issuerCertificate,
       verificationDate: now = new Date(),
-      skewSeconds = 0,
+      skewSeconds,
     }: {
       issuerCertificate: X509Certificate
       verificationDate?: Date
-      skewSeconds?: number
+      skewSeconds: number
     },
     webCrypto: CredoWebCrypto
   ): Promise<{ isValid: boolean; error?: Error }> {

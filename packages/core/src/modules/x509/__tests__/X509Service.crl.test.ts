@@ -302,7 +302,10 @@ describe('X509RevocationService CRL API', () => {
         entries: [],
       })
 
-      const result = await crl.verify({ issuerCertificate }, new CredoWebCrypto(agentContext))
+      const result = await crl.verify(
+        { issuerCertificate, skewSeconds: agentContext.config.validitySkewSeconds },
+        new CredoWebCrypto(agentContext)
+      )
       expect(result.isValid).toBe(true)
     })
 
@@ -314,7 +317,10 @@ describe('X509RevocationService CRL API', () => {
         entries: [],
       })
 
-      const result = await crl.verify({ issuerCertificate }, new CredoWebCrypto(agentContext))
+      const result = await crl.verify(
+        { issuerCertificate, skewSeconds: agentContext.config.validitySkewSeconds },
+        new CredoWebCrypto(agentContext)
+      )
       expect(result.isValid).toBe(false)
     })
 
