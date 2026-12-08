@@ -816,7 +816,8 @@ export class X509RevocationService {
   /**
    * Compute the cache TTL (in seconds) for a verified CRL summary: the full time until its
    * `nextUpdate` (freshness within that window is governed by the summary's `staleAt`). Returns 0
-   * when the CRL is already at/after `nextUpdate` so it is not cached. A CRL without `nextUpdate`
+   * when the CRL is already at/after `nextUpdate` so it is not cached, which includes a CRL accepted
+   * within the validity skew after `nextUpdate`: it is downloaded again on each check until a new one is published. A CRL without `nextUpdate`
    * gets the freshness period itself as TTL, so its entry expires instead of being revalidated.
    */
   private static computeCacheTtlSeconds(
