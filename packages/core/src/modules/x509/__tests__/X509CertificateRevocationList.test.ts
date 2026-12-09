@@ -204,6 +204,7 @@ describe('X509CertificateRevocationList', () => {
       (await crl.verify({ issuerCertificate, verificationDate: beforeThisUpdate, skewSeconds: 0 }, webCrypto)).error
         ?.message
     ).toContain('not yet valid')
+    expect((await crl.verify({ issuerCertificate, verificationDate: beforeThisUpdate }, webCrypto)).isValid).toBe(true)
     expect(
       (await crl.verify({ issuerCertificate, verificationDate: beforeThisUpdate, skewSeconds: 30 }, webCrypto)).isValid
     ).toBe(true)
@@ -214,7 +215,7 @@ describe('X509CertificateRevocationList', () => {
 
   it('verifies the CRL against the correct issuer', async () => {
     const crl = X509CertificateRevocationList.fromRaw(crlBytes)
-    const result = await crl.verify({ issuerCertificate, skewSeconds: 0 }, new CredoWebCrypto(agentContext))
+    const result = await crl.verify({ issuerCertificate }, new CredoWebCrypto(agentContext))
     expect(result.isValid).toBe(true)
   })
 

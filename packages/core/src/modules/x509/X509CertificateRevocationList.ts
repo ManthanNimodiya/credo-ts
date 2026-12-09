@@ -7,6 +7,7 @@ import {
   jwaAlgorithmToKeySignParams,
   publicJwkToCryptoKeyAlgorithm,
 } from '../../crypto/webcrypto'
+import { DEFAULT_SKEW_TIME } from '../../utils/timestamp'
 import {
   convertName,
   createAuthorityKeyIdentifierExtension,
@@ -340,11 +341,11 @@ export class X509CertificateRevocationList {
     {
       issuerCertificate,
       verificationDate: now = new Date(),
-      skewSeconds,
+      skewSeconds = DEFAULT_SKEW_TIME,
     }: {
       issuerCertificate: X509Certificate
       verificationDate?: Date
-      skewSeconds: number
+      skewSeconds?: number
     },
     webCrypto: CredoWebCrypto
   ): Promise<{ isValid: boolean; error?: Error }> {
