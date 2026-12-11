@@ -161,7 +161,7 @@ describe('X509CertificateRevocationList', () => {
 
   it('reports expiry relative to nextUpdate', async () => {
     const crl = X509CertificateRevocationList.fromRaw(crlBytes)
-    expect(crl.isExpired(new Date(nextMonth.getTime() + 1000))).toBe(true)
+    expect(crl.isExpired(new Date(nextMonth.getTime() + 1000), 0)).toBe(true)
     expect(crl.isExpired(lastMonth)).toBe(false)
 
     const noNextUpdate = (
@@ -182,7 +182,7 @@ describe('X509CertificateRevocationList', () => {
       validity: { thisUpdate: nextMonth, nextUpdate: futureNextUpdate },
     })
 
-    expect(futureCrl.isNotYetValid(new Date())).toBe(true)
+    expect(futureCrl.isNotYetValid(new Date(), 0)).toBe(true)
     expect(futureCrl.isNotYetValid(new Date(nextMonth.getTime() + 1000))).toBe(false)
 
     // The fixture CRL (thisUpdate in the past) is already valid.
@@ -194,10 +194,10 @@ describe('X509CertificateRevocationList', () => {
     const beforeThisUpdate = new Date(crl.thisUpdate.getTime() - 10 * 1000)
     const afterNextUpdate = new Date((crl.nextUpdate?.getTime() ?? 0) + 10 * 1000)
 
-    expect(crl.isNotYetValid(beforeThisUpdate)).toBe(true)
-    expect(crl.isNotYetValid(beforeThisUpdate, 30)).toBe(false)
-    expect(crl.isExpired(afterNextUpdate)).toBe(true)
-    expect(crl.isExpired(afterNextUpdate, 30)).toBe(false)
+    expect(crl.isNotYetValid(beforeThisUpdate, 0)).toBe(true)
+    expect(crl.isNotYetValid(beforeThisUpdate)).toBe(false)
+    expect(crl.isExpired(afterNextUpdate, 0)).toBe(true)
+    expect(crl.isExpired(afterNextUpdate)).toBe(false)
 
     const webCrypto = new CredoWebCrypto(agentContext)
     expect(

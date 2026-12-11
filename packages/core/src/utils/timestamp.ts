@@ -31,6 +31,10 @@ export function addSecondsToDate(date: Date, seconds: number) {
   return new Date(date.getTime() + seconds * 1000)
 }
 
+export function subtractSecondsFromDate(date: Date, seconds: number) {
+  return addSecondsToDate(date, -seconds)
+}
+
 export function dateToSeconds(date: Date) {
   return Math.floor(date.getTime() / 1000)
 }
