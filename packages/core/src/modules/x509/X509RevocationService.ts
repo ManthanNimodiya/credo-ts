@@ -1,6 +1,7 @@
 import type { AgentContext } from '../../agent'
 import { CredoWebCrypto } from '../../crypto/webcrypto'
 import { injectable } from '../../plugins'
+import { addSecondsToDate, subtractSecondsFromDate } from '../../utils/timestamp'
 import { validateCriticalCrlExtensionIds } from './utils/criticalExtensions'
 import {
   fetchCrl,
@@ -681,8 +682,6 @@ export class X509RevocationService {
     summary: X509CrlSummary | null | undefined,
     { issuerCertificate, verificationDate, skewSeconds }: FetchCrlOptions
   ): X509CrlSummary | undefined {
-    const verificationTime = verificationDate.getTime()
-    const skewMs = skewSeconds * 1000
     const issuerKeyUsage = issuerCertificate.keyUsage
 
     const isReusable =
@@ -692,8 +691,9 @@ export class X509RevocationService {
       // Mirror verify()'s cRLSign check: key usage, when present and non-empty, must include cRLSign
       !(issuerKeyUsage && issuerKeyUsage.length > 0 && !issuerKeyUsage.includes(X509KeyUsage.CrlSign)) &&
       // Mirror verify()'s validity window checks (isNotYetValid/isExpired use strict comparisons)
-      verificationTime + skewMs >= summary.thisUpdate &&
-      (summary.nextUpdate === undefined || verificationTime - skewMs <= summary.nextUpdate)
+      addSecondsToDate(verificationDate, skewSeconds).getTime() >= summary.thisUpdate &&
+      (summary.nextUpdate === undefined ||
+        subtractSecondsFromDate(verificationDate, skewSeconds).getTime() <= summary.nextUpdate)
 
     return isReusable ? summary : undefined
   }
